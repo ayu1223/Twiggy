@@ -11,3 +11,11 @@ create table if not exists orders (id text primary key, user_id text not null re
   total int not null, eta_min int not null, placed bigint not null, cancelled bigint);
 create table if not exists order_items (order_id text references orders on delete cascade, position int, dish_id text not null,
   name text not null, quantity int not null, price int not null, primary key (order_id, position));
+create index if not exists tokens_user_idx on tokens(user_id);
+create index if not exists confirmations_user_idx on confirmations(user_id);
+create index if not exists orders_user_placed_idx on orders(user_id, placed desc);
+do $$ begin
+  if not exists (select 1 from pg_constraint where conrelid='cart_items'::regclass and conname='cart_quantity_limit') then
+    alter table cart_items add constraint cart_quantity_limit check(quantity <= 20) not valid;
+  end if;
+end $$;

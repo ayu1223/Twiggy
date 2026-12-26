@@ -1,0 +1,121 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+
+let server, base;
+before(async () => {
+  process.env.DATABASE_URL = '';
+  process.env.LLM_BASE_URL = '';
+  process.env.LLM_API_KEY = '';
+  process.env.PORT = '3000';
+  ({ server } = await import('../src/server.js'));
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  base = `http://127.0.0.1:${server.address().port}`;
+  process.env.PORT = String(server.address().port);
+});
+
+test('single-item chat runs the real MCP checks and never orders before yes', async (t) => {
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-27T13:00:00+05:30'));
+  const { token } = await api('eval/token', null, { city: 'Mumbai', diet: 'nonveg' });
+  async function say(message) {
+    const response = await fetch(`${base}/api/chat`, {
+      method: 'POST',
+      headers: headers(token),
+      body: JSON.stringify({ message }),
+    });
+    return (await response.text())
+      .trim()
+      .split('\n\n')
+      .map((line) => JSON.parse(line.slice(6)));
+  }
+  const events = await say('Chicken biryani for two');
+  assert.deepEqual(
+    events.filter((e) => e.type === 'tool').map((e) => e.name),
+    ['search_restaurants', 'view_cart', 'add_to_cart', 'preview_order'],
+  );
+  assert.match(events.at(-1).text, /2 × .*Chicken Biryani/);
+  assert.equal((await api('orders', token)).orders.length, 0);
+  assert.match((await say('yes')).at(-1).text, /Order placed/);
+  assert.equal((await api('orders', token)).orders.length, 1);
+});
+after(() => {
+  server?.close();
+  server?.closeAllConnections();
+});
+const profile = { city: 'Bengaluru', diet: 'veg', email: 'tester@example.com', password: 'local-only' };
+const headers = (token) => ({ authorization: `Bearer ${token}` });
+async function api(path, token, data, status = 200) {
+  const response = await fetch(`${base}/api/${path}`, {
+    headers: headers(token),
+    method: data ? 'POST' : 'GET',
+    body: JSON.stringify(data),
+  });
+  const json = await response.json();
+  assert.equal(response.status, status, json.error);
+  return json;
+}
+test('registration, login, validation, profile and logout', async () => {
+  assert.equal((await (await fetch(`${base}/health`)).json()).storage, 'memory');
+  await api('signup', null, { ...profile, email: 'invalid' }, 400);
+  const { token } = await api('signup', null, profile);
+  await api('signup', null, profile, 400);
+  await api('login', null, { ...profile, password: 'incorrect' }, 400);
+  const login = await api('login', null, profile);
+  await api('profile', token, { budget: 250, allergens: ['peanuts'] });
+  assert.deepEqual((await api('profile', login.token)).allergens, ['peanut']);
+  await api('search?min_spice=invalid', token, undefined, 400);
+  await api('cart', token, { quantity: 1.2, dish_id: 'D0001' }, 400);
+  await api('logout', token, {});
+  await api('profile', token, undefined, 401);
+  assert.equal((await api('profile', login.token)).budget, 250);
+});
+
+test('MCP and REST share cart, confirmation and live order state', { timeout: 15000 }, async (t) => {
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-27T13:00:00+05:30'));
+  const { token } = await api('eval/token', null, profile);
+  const client = new Client({ name: 'test', version: '1.0' });
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(`${base}/mcp`), {
+      requestInit: { headers: headers(token) },
+    }),
+  );
+  t.after(() => client.close());
+  assert.equal((await client.listTools()).tools.length, 8);
+  async function call(name, args = {}) {
+    const result = await client.callTool({ name, arguments: args });
+    assert.ok(!result.isError, result.content[0].text);
+    return result.structuredContent;
+  }
+  const stream = await fetch(`${base}/api/orders/stream`, { headers: headers(token) });
+  const reader = stream.body.pipeThrough(new TextDecoderStream()).getReader();
+  t.after(() => reader.cancel());
+  let buffer = '';
+  async function next() {
+    while (!buffer.includes('\n\n')) {
+      const { value, done } = await reader.read();
+      assert.ok(!done);
+      buffer += value;
+    }
+    const index = buffer.indexOf('\n\n');
+    const event = JSON.parse(buffer.slice(6, index));
+    buffer = buffer.slice(index + 2);
+    return event;
+  }
+  assert.deepEqual((await next()).orders, []);
+  const r = (await call('search_restaurants', { query: 'dosa' })).restaurants[0];
+  assert.ok((await call('get_menu', { restaurant_id: r.id })).dishes.length);
+  const cart = await call('add_to_cart', { dish_id: r.dishes[0].id, quantity: 1 });
+  assert.deepEqual((await next()).cart, cart);
+  assert.deepEqual(await call('view_cart'), await api('cart', token));
+  const { confirmation_id } = await call('preview_order');
+  await next();
+  const { order_id } = await call('place_order', { confirmation_id });
+  assert.equal((await next()).orders[0].order_id, order_id);
+  assert.equal((await call('track_order', { order_id })).status, 'PLACED');
+  await call('cancel_order', { order_id });
+  assert.equal((await next()).orders[0].status, 'CANCELLED');
+  assert.equal((await api(`orders/${order_id}`, token)).status, 'CANCELLED');
+});

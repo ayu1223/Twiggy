@@ -1,0 +1,523 @@
+:root {
+  --ink: #36251f;
+  --muted: #716157;
+  --line: #eadfd2;
+  --accent: #ff902f;
+  --rust: #953a0b;
+  --cream: #fffaf2;
+  --green: #226246;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--cream);
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  max-width: 1216px;
+  margin: auto;
+  padding: 0 clamp(14px, 4vw, 48px);
+  overflow-wrap: anywhere;
+}
+h1,
+h2,
+h3,
+p,
+fieldset {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.45rem;
+  color: #703116;
+}
+h1 svg {
+  width: 40px;
+  flex: none;
+}
+h2 {
+  font-size: 1.2rem;
+}
+p,
+small,
+#tag,
+footer {
+  color: var(--muted);
+}
+header,
+.bar,
+.row,
+#actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header,
+.bar {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+header {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+#tag,
+footer,
+.hint {
+  font-size: 0.875rem;
+}
+footer {
+  text-align: center;
+  padding: 26px 0;
+}
+main {
+  margin-top: clamp(18px, 4vh, 40px);
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  border-radius: 12px;
+  min-height: 46px;
+  padding: 10px 14px;
+}
+button {
+  background: var(--accent);
+  border: 1px solid transparent;
+  font-weight: 700;
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  background: #ffa856;
+}
+button:disabled {
+  cursor: wait;
+  background: #ffdfb7;
+}
+.secondary,
+#prompts button {
+  background: white;
+  border-color: #e8caae;
+  color: var(--rust);
+}
+.quiet {
+  background: transparent;
+  color: var(--rust);
+  padding: 8px;
+}
+.quiet:hover:not(:disabled),
+.secondary:hover:not(:disabled),
+#prompts button:hover {
+  background: #ffebd6;
+}
+:focus-visible {
+  outline: 3px solid #186359;
+  outline-offset: 3px;
+}
+a {
+  color: var(--rust);
+  font-weight: 650;
+  text-underline-offset: 4px;
+}
+.card,
+#landing:has(#hero:not([hidden])) {
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: white;
+  box-shadow: 0 10px 36px #67310d0a;
+}
+#landing:has(#hero:not([hidden])) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 990px;
+  margin: clamp(20px, 7vh, 80px) auto 0;
+  overflow: hidden;
+}
+#hero {
+  background: linear-gradient(155deg, #ffe7c3, #ffbd76);
+  color: #54250e;
+  padding: 48px 9% 24px;
+  display: flex;
+  flex-direction: column;
+}
+.eyebrow {
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--rust);
+}
+#hero h2,
+#welcome h3 {
+  font:
+    bold clamp(2rem, 4vw, 3rem)/1.06 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  margin: 16px 0;
+}
+#hero p {
+  color: #69391e;
+  margin-bottom: 26px;
+}
+.bowl {
+  width: 100%;
+  margin: auto auto 0;
+}
+#account {
+  padding: clamp(24px, 4vw, 52px);
+  align-self: center;
+}
+#hero:not([hidden]) + #account {
+  border: 0;
+  box-shadow: none;
+}
+#hero[hidden] + #account {
+  max-width: 620px;
+  margin: 0 auto 24px;
+}
+#title {
+  font-size: 2rem;
+  margin-bottom: 8px;
+}
+fieldset {
+  border: 0;
+  padding: 0;
+}
+legend {
+  padding: 26px 0 0;
+  font-weight: 750;
+}
+label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 650;
+  margin-top: 18px;
+}
+input,
+select {
+  display: block;
+  width: 100%;
+  font-size: 1rem;
+  font-weight: 400;
+  border: 1px solid #ab998b;
+  background: white;
+}
+label > input,
+label > select,
+.password {
+  margin-top: 6px;
+}
+select:disabled {
+  color: var(--muted);
+  background: #f7f4f0;
+  opacity: 1;
+}
+.password {
+  display: block;
+  position: relative;
+}
+.password input {
+  padding-right: 5em;
+}
+#show {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  min-height: calc(100% - 2px);
+}
+small {
+  display: block;
+  margin-top: 4px;
+}
+#submit,
+#switch {
+  width: 100%;
+  margin-top: 22px;
+}
+#switch {
+  margin-top: 8px;
+}
+.error:not(:empty),
+#notice:not(:empty) {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.92rem;
+}
+.error:not(:empty),
+#notice.error:not(:empty) {
+  background: #fff0ea;
+  color: #9e2915;
+}
+#accountError:not(:empty) {
+  margin-top: 14px;
+}
+#notice:not(:empty) {
+  background: #e6f5e9;
+  color: var(--green);
+  margin-bottom: 16px;
+}
+#app {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(310px, 34%);
+  gap: 22px;
+  align-items: start;
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  height: clamp(490px, calc(100dvh - 180px), 900px);
+  position: sticky;
+  top: 16px;
+}
+.bar {
+  padding: 14px 22px;
+  min-height: 70px;
+  border-bottom: 1px solid var(--line);
+}
+.chat .bar {
+  background: #fff3e3;
+  border-radius: 24px 24px 0 0;
+}
+#log {
+  flex: 1;
+  overflow: auto;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+#log > * {
+  flex: none;
+}
+#welcome {
+  margin: auto;
+  text-align: center;
+}
+#welcome h3 {
+  color: #753312;
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+}
+#prompts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 440px;
+  margin: 24px auto 0;
+}
+#prompts button {
+  border-radius: 24px;
+  font-size: 0.88rem;
+}
+#log > p {
+  align-self: start;
+  max-width: 92%;
+  padding: 12px 16px;
+  border-radius: 16px 16px 16px 3px;
+  background: #f6f3ee;
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+#log > .me {
+  align-self: end;
+  border-radius: 16px 16px 3px;
+  background: #ffdfb7;
+}
+.speaker {
+  display: block;
+  color: var(--rust);
+  font-size: 0.8rem;
+  font-weight: 750;
+  margin-bottom: 4px;
+}
+details {
+  padding: 0 8px;
+  font-size: 0.875rem;
+}
+summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 650;
+  padding: 10px 0;
+}
+details p {
+  font: 0.82rem/1.6 monospace;
+  white-space: pre-wrap;
+}
+#f {
+  border-top: 1px solid var(--line);
+  padding: 16px 22px 22px;
+}
+#f label {
+  margin: 0 0 6px;
+}
+#msg {
+  flex: 1;
+  min-width: 0;
+}
+#send {
+  flex: none;
+  white-space: nowrap;
+}
+#thinking:not(:empty),
+#chatError:not(:empty) {
+  margin-bottom: 8px;
+}
+#thinking {
+  color: var(--rust);
+  font-size: 0.9rem;
+}
+aside {
+  display: grid;
+  gap: 18px;
+}
+aside .error:not(:empty) {
+  margin: 14px 16px 0;
+}
+#cart,
+#orders {
+  padding: 18px 22px;
+}
+.item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.item + .item {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 14px;
+}
+.item strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.item small {
+  width: 100%;
+  margin: 0;
+}
+.status,
+#connection,
+#cartLink {
+  color: var(--rust);
+  background: #fff0dd;
+  border-radius: 18px;
+  padding: 5px 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+#connection.live {
+  color: var(--green);
+  background: #e6f5e9;
+}
+.hint {
+  padding: 0 22px 20px;
+}
+.mobile {
+  display: none;
+}
+@media (max-width: 820px) {
+  #landing:has(#hero:not([hidden])) {
+    display: block;
+    max-width: 520px;
+    margin-top: 0;
+  }
+  #hero {
+    position: relative;
+    padding: 24px 32% 24px 22px;
+  }
+  #hero h2 {
+    font-size: clamp(1.35rem, 5vw, 2rem);
+    margin: 0;
+  }
+  #hero p,
+  .eyebrow,
+  #tag {
+    display: none;
+  }
+  .bowl {
+    position: absolute;
+    width: 32%;
+    right: 2%;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  #app {
+    grid-template-columns: 1fr;
+  }
+  .chat {
+    position: static;
+    height: max(440px, calc(100dvh - 130px));
+  }
+  .mobile {
+    display: block;
+    text-align: center;
+    padding: 12px;
+  }
+}
+@media (max-width: 520px) {
+  header {
+    padding: 12px 0;
+  }
+  h1 {
+    font-size: 1.2rem;
+    gap: 6px;
+  }
+  h1 svg {
+    width: 32px;
+  }
+  #actions,
+  .row {
+    gap: 6px;
+  }
+  #actions button,
+  #send {
+    padding: 8px;
+    font-size: 0.9rem;
+  }
+  #account,
+  #log,
+  .bar,
+  #f,
+  #cart,
+  #orders {
+    padding: 14px;
+  }
+  #account {
+    padding-block: 24px;
+  }
+  #title {
+    font-size: 1.65rem;
+  }
+  #prompts {
+    margin-top: 14px;
+  }
+  #prompts button {
+    padding: 6px 10px;
+  }
+  .hint {
+    padding: 0 14px 14px;
+  }
+}
+@media (max-height: 660px) {
+  .chat {
+    position: static;
+  }
+}
