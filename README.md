@@ -65,4 +65,4 @@ A 5-intent trial run passed 4 of 5 with 0 violations. Intent 5 fails because the
 ## AI usage log
 - Claude: initial code, tests, docs and fixes.
 - TODO: other tools used (for example GPT for the UI).
-- Structure:  
+- Structure: Decided with gemini
