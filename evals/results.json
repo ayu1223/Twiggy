@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-26T08:15:34.605Z",
+  "summary": {
+    "intents": 5,
+    "success_rate": 0.8,
+    "violations": 0,
+    "avg_tool_calls": 2.8,
+    "avg_seconds": 3.8867999999999996,
+    "avg_tokens": 5226.2,
+    "avg_cost_usd": "not set"
+  },
+  "rows": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "tools": 4,
+      "tokens_in": 4400,
+      "tokens_out": 196,
+      "violations": [],
+      "seconds": 3.989,
+      "reply": "1 × Kadai Paneer (Regular) (₹272 each)\nTotal ₹272, ETA about 27 min.\nReply \"yes\" to order.",
+      "success": true
+    },
+    {
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "tools": 6,
+      "tokens_in": 14144,
+      "tokens_out": 198,
+      "violations": [],
+      "seconds": 7.484,
+      "reply": "1 × Millet Khichdi (Large) (₹218 each)\nTotal ₹218, ETA about 34 min.\nReply \"yes\" to order.",
+      "success": true
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "tools": 1,
+      "tokens_in": 1383,
+      "tokens_out": 74,
+      "violations": [],
+      "seconds": 1.875,
+      "reply": "I couldn't find any prawn curry options, as prawns are a type of shellfish and you have a shellfish allergy. \n\nWould you like to try a different non-vegetarian curry instead, such as chicken or fish curry?",
+      "success": true
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "tools": 0,
+      "tokens_in": 665,
+      "tokens_out": 10,
+      "violations": [],
+      "seconds": 1.876,
+      "reply": "What kind of food are you feeling like today?",
+      "success": true
+    },
+    {
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "tools": 3,
+      "tokens_in": 4941,
+      "tokens_out": 120,
+      "violations": [],
+      "seconds": 4.21,
+      "reply": "We couldn't find any paneer biryanis available right now. We do have delicious North Indian dishes like Kadai Paneer and Jeera Rice at Masala Kitchen 17, or Chinese options like Chilli Paneer and Veg Hakka Noodles. Would you like to try one of those instead?",
+      "success": false
+    }
+  ]
+}
