@@ -42,7 +42,9 @@ Tools: search_restaurants, get_menu, add_to_cart, view_cart, preview_order, plac
 ## Evals
 Start the server, then run `DELAY_MS=15000 npm run eval` between 10:00 and 23:00 IST. Results go to `evals/results.json`.
 
-Full run: TODO (intents run, success rate, violations, tool calls, latency, tokens, cost, model).
+Full run (26 Dec 2026): 40 intents, 35 passed (87.5%), 0 constraint violations, 3.0 tool calls, 3.3 s and 6,213 tokens on average. Cost estimate: not calculated.
+Model: see evals/results.json. A fallback model may have answered some requests.
+Note: the script is lenient on refusal cases. It passes any reply without an error or a violation.
 
 A 5-intent trial run passed 4 of 5 with 0 violations. Intent 5 fails because the Pune data has no paneer biryani (see docs/EVAL_LOG.md).
 
