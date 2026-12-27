@@ -1,3 +1,4 @@
+const apiOrigin = document.querySelector('meta[name="api-origin"]').content.trim().replace(/\/$/, '');
 const $ = (id) => document.getElementById(id);
 const money = new Intl.NumberFormat('en-IN', {
   style: 'currency',
@@ -39,7 +40,7 @@ async function request(path, body, streamSignal) {
   if (token) headers.Authorization = `Bearer ${token}`;
   if (body) headers['Content-Type'] = 'application/json';
   if (streamSignal) headers.Accept = 'text/event-stream';
-  const response = await fetch(`/api/${path}`, {
+  const response = await fetch(`${apiOrigin}/api/${path}`, {
     method: body ? 'POST' : 'GET',
     headers,
     signal,

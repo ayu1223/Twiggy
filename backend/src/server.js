@@ -11,21 +11,21 @@ import { schemas } from './validation/schemas.js';
 import { chat, clearSession } from './agent.js';
 
 const pool = config.DATABASE_URL ? await connect(config.DATABASE_URL, app) : null;
-const files = new Map(
-  [
-    ['/', 'text/html'],
-    ['/styles.css', 'text/css'],
-    ['/app.js', 'text/javascript'],
-  ].map(([path, type]) => [
-    path,
-    {
+// A standalone API deployment has no sibling frontend directory.
+const frontend = new URL('../../frontend/', import.meta.url);
+const files = new Map();
+if (fs.existsSync(new URL('index.html', frontend))) {
+  for (const [name, type] of [
+    ['index.html', 'text/html'],
+    ['styles.css', 'text/css'],
+    ['app.js', 'text/javascript'],
+  ]) {
+    files.set(name === 'index.html' ? '/' : `/${name}`, {
       type: `${type}; charset=utf-8`,
-      content: fs.readFileSync(
-        new URL(`../public${path === '/' ? '/index.html' : path}`, import.meta.url),
-      ),
-    },
-  ]),
-);
+      content: fs.readFileSync(new URL(name, frontend)),
+    });
+  }
+}
 const send = (res, status, data) =>
   res
     .writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' })
@@ -82,6 +82,21 @@ export const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
     const { pathname: path } = url;
+    if (path.startsWith('/api/') && config.FRONTEND_ORIGIN) {
+      res.setHeader('Vary', 'Origin');
+      if (req.headers.origin === config.FRONTEND_ORIGIN) {
+        res.setHeader('Access-Control-Allow-Origin', config.FRONTEND_ORIGIN);
+        if (req.method === 'OPTIONS') {
+          return res
+            .writeHead(204, {
+              'Access-Control-Allow-Methods': 'GET, POST',
+              'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+              'Access-Control-Max-Age': '600',
+            })
+            .end();
+        }
+      } else if (req.method === 'OPTIONS') return send(res, 403, { error: 'Origin not allowed' });
+    }
     const post = req.method === 'POST';
     const file = files.get(path);
     if (file && req.method === 'GET')
@@ -90,6 +105,8 @@ export const server = http.createServer(async (req, res) => {
       if (pool) await pool.query('select 1');
       return send(res, 200, { status: 'ok', storage: pool ? 'postgres' : 'memory' });
     }
+    if (path === '/api/eval/token' && process.env.NODE_ENV === 'production')
+      return send(res, 404, { error: 'Not found' });
     if (post && ['/api/eval/token', '/api/signup', '/api/login'].includes(path))
       return send(res, 200, await auth(path, await body(req)));
     if (path !== '/mcp' && !path.startsWith('/api/')) return send(res, 404, { error: 'Not found' });

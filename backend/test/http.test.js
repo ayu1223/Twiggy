@@ -7,9 +7,11 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 let server, base;
 before(async () => {
   process.env.DATABASE_URL = '';
+  process.env.NODE_ENV = 'test';
   process.env.LLM_BASE_URL = '';
   process.env.LLM_API_KEY = '';
   process.env.PORT = '3000';
+  process.env.FRONTEND_ORIGIN = 'https://food.example.org/';
   ({ server } = await import('../src/server.js'));
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -57,6 +59,37 @@ async function api(path, token, data, status = 200) {
   assert.equal(response.status, status, json.error);
   return json;
 }
+test('split hosting permits the configured frontend for API calls and preflights', async () => {
+  const origin = 'https://food.example.org';
+  const preflight = (origin) =>
+    fetch(`${base}/api/chat`, {
+      method: 'OPTIONS',
+      headers: {
+        origin,
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'authorization,content-type',
+      },
+    });
+  const allowed = await preflight(origin);
+  assert.equal(allowed.status, 204);
+  assert.equal(allowed.headers.get('access-control-allow-origin'), origin);
+  assert.match(allowed.headers.get('access-control-allow-headers'), /Authorization, Content-Type/);
+  const denied = await preflight('https://other.example.org');
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get('access-control-allow-origin'), null);
+  const response = await fetch(`${base}/api/orders/stream`, { headers: { origin } });
+  assert.equal(response.status, 401);
+  assert.equal(response.headers.get('access-control-allow-origin'), origin);
+});
+
+test('production does not issue evaluation tokens', async (t) => {
+  process.env.NODE_ENV = 'production';
+  t.after(() => {
+    process.env.NODE_ENV = 'test';
+  });
+  await api('eval/token', null, profile, 404);
+});
+
 test('registration, login, validation, profile and logout', async () => {
   assert.equal((await (await fetch(`${base}/health`)).json()).storage, 'memory');
   await api('signup', null, { ...profile, email: 'invalid' }, 400);
