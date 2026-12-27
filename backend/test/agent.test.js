@@ -236,6 +236,19 @@ test('limits survive refinements and are checked even if the provider ignores th
   assert.equal(calls.length, 3);
 });
 
+test('profile edits retire stale previews and history but keep explicit chat limits', async () => {
+  queue.push(tools('preview_order'), tools('search_restaurants'), text('A fresh suggestion.'));
+  await turn('rice under 400 without peanuts');
+  assert.match(events.at(-1).text, /Reply "yes"/);
+  const updated = { ...user, diet: 'jain', budget: 300 };
+  await chat(updated, 'test', 'yes', (event) => events.push(event));
+  assert.match(events.at(-1).text, /no current order preview/);
+  await chat(updated, 'test', 'suggest dinner', (event) => events.push(event));
+  assert.match(requests[1].messages[0].content, /diet jain.*budget ₹300/);
+  assert.ok(!requests[1].messages.some((m) => m.content?.includes('rice under 400')));
+  assert.deepEqual(calls.at(-1).arguments, { max_price: 400, exclude_allergens: ['peanut'] });
+});
+
 test('Hindi, Hinglish and English price/time and allergy phrases', () => {
   const s = { excl: new Set() };
   constraints('मूंगफली नहीं, दूध के बिना, ३० मिनट में ५०० रुपये से कम', s);

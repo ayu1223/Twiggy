@@ -57,8 +57,15 @@ export async function chat(user, token, message, emit) {
   if (s?.busy) throw new Error('Another turn is already in progress.');
   if (!s || Date.now() - s.last >= TTL) {
     clearSession(id);
-    s = { history: [], excl: new Set(), controller: new AbortController() };
+    s = { history: [], excl: new Set(), controller: new AbortController(), user };
     sessions.set(id, s);
+  }
+  // A committed profile edit replaces the user object. Keep explicit chat limits,
+  // but don't reuse recommendations or confirmations based on the old profile.
+  if (s.user !== user) {
+    s.user = user;
+    s.history = [];
+    s.pending = null;
   }
   clearTimeout(s.timer);
   s.busy = true;

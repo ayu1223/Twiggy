@@ -55,7 +55,16 @@ test(
     assert.equal((await pool.query('select * from orders')).rowCount, 0);
     await pool.query('alter table order_items drop constraint simulate_failure');
     const placed = await place();
+    const saved = await app.transact(() =>
+      app.updateProfile(user(), {
+        diet: 'jain',
+        budget: 320,
+        address: 'New Road',
+        allergens: ['Nuts'],
+      }),
+    );
     await restart();
+    assert.deepEqual(app.profile(user()), saved);
     assert.equal(app.orders(user())[0].order_id, placed.order_id);
     assert.equal(app.viewCart(user()).total, 0);
     await app.transact(() => app.logout(token));

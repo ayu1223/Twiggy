@@ -63,9 +63,10 @@ function subscribe(res, token, user) {
   function update() {
     clearTimeout(timer);
     if (res.destroyed || res.writableEnded) return;
-    if (!app.userFor(token)) return res.end();
-    const { orders, next } = app.orderFeed(user);
-    emit({ orders, cart: app.viewCart(user) });
+    const current = app.userFor(token);
+    if (!current) return res.end();
+    const { orders, next } = app.orderFeed(current);
+    emit({ orders, cart: app.viewCart(current), profile: app.profile(current) });
     if (next !== Infinity) timer = setTimeout(update, Math.max(1, next - Date.now()));
   }
   subscriptions.set(res, { id: user.id, update });
@@ -121,7 +122,7 @@ export const server = http.createServer(async (req, res) => {
       };
       if (!write) return run();
       const out = await app.transact(run);
-      if (out?.order_id || out?.items || !app.userFor(token))
+      if (path === '/api/profile' || out?.order_id || out?.items || !app.userFor(token))
         for (const sub of subscriptions.values()) if (sub.id === user.id) sub.update();
       return out;
     };

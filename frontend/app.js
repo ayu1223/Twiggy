@@ -236,7 +236,7 @@ $('account').onsubmit = async (event) => {
   }
   if (mode !== 'login') {
     data.diet = $('diet').value;
-    data.city = $('city').value;
+    if (mode === 'signup') data.city = $('city').value;
     data.budget = Number($('budget').value);
     data.address = $('address').value.trim();
     data.allergens = $('allergens')
@@ -257,7 +257,7 @@ $('account').onsubmit = async (event) => {
   try {
     const result = await request(mode, data);
     if (mode === 'profile') {
-      profile = data;
+      profile = result;
       $('edit').disabled = false;
       closeProfile();
       notice('Preferences saved.');
@@ -364,6 +364,7 @@ async function connectOrders(delay = 1000) {
       response,
       (data) => {
         current.throwIfAborted();
+        if (data.profile) profile = data.profile;
         const orders = JSON.stringify({ orders: data.orders });
         if (snapshots.get('orders') !== orders) renderOrders(data);
         snapshots.set('orders', orders);

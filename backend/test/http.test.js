@@ -138,6 +138,23 @@ test('MCP and REST share cart, confirmation and live order state', { timeout: 15
     return event;
   }
   assert.deepEqual((await next()).orders, []);
+  const saved = await api('profile', token, {
+    diet: 'nonveg',
+    budget: 325,
+    allergens: ['Nuts'],
+    address: 'New Road',
+  });
+  assert.deepEqual(saved, {
+    diet: 'nonveg',
+    city: 'Bengaluru',
+    budget: 325,
+    allergens: ['peanut', 'tree_nut'],
+    address: 'New Road',
+  });
+  assert.deepEqual((await next()).profile, saved);
+  assert.deepEqual(await api('profile', token), saved);
+  await api('profile', token, { allergens: [] });
+  assert.deepEqual((await next()).profile.allergens, []);
   const r = (await call('search_restaurants', { query: 'dosa' })).restaurants[0];
   assert.ok((await call('get_menu', { restaurant_id: r.id })).dishes.length);
   const cart = await call('add_to_cart', { dish_id: r.dishes[0].id, quantity: 1 });
