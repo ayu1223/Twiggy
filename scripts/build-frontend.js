@@ -6,7 +6,8 @@ if (!origin || !origin.startsWith('https://') || new URL(origin).origin !== orig
 }
 const html = readFileSync('frontend/index.html', 'utf8');
 mkdirSync('dist', { recursive: true });
-for (const file of ['app.js', 'styles.css']) copyFileSync(`frontend/${file}`, `dist/${file}`);
+for (const file of ['app.js', 'voice.js', 'styles.css'])
+  copyFileSync(`frontend/${file}`, `dist/${file}`);
 writeFileSync(
   'dist/index.html',
   html.replace('name="api-origin" content=""', `name="api-origin" content="${origin}"`),

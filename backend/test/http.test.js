@@ -151,6 +151,45 @@ test('Pune browsing answers the transcript without touching the cart or calling 
   assert.match(await ask('fried rice'), /No restaurants are open in Pune.*IST/);
 });
 
+test('coding requests and Hinglish removal never guess, place or cancel orders', async (t) => {
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-28T13:00:00+05:30'));
+  const { token } = await api('eval/token', null, profile);
+  const say = async (message) => {
+    const response = await fetch(`${base}/api/chat`, {
+      method: 'POST',
+      headers: headers(token),
+      body: JSON.stringify({ message }),
+    });
+    const events = (await response.text())
+      .trim()
+      .split('\n\n')
+      .map((line) => JSON.parse(line.slice(6)));
+    assert.equal(events.at(-1).type, 'reply');
+    assert.ok(
+      !events.some((e) => e.type === 'usage' || ['place_order', 'cancel_order'].includes(e.name)),
+    );
+    return events.at(-1).text;
+  };
+  assert.match(await say('give me python code for a calculator'), /food assistant.*generate code/);
+  assert.match(await say('isko cut karo'), /already empty/);
+  const { dishes } = await api('menu/R001', token);
+  const add = (dish) => api('cart', token, { dish_id: dish.id, quantity: 1 });
+  await add(dishes[0]);
+  const preview = await api('preview', token, {});
+  assert.ok((await say('Isko cut karo!')).includes(`${dishes[0].name} has been removed`));
+  assert.equal((await api('cart', token)).items.length, 0);
+  await api('place', token, preview, 400);
+  await add(dishes[0]);
+  await add(dishes[1]);
+  assert.match(await say('इसको कट करो।'), /Which item/);
+  assert.equal((await api('cart', token)).items.length, 2);
+  assert.match(await say('two'), /removed/);
+  assert.deepEqual(
+    (await api('cart', token)).items.map((item) => item.dish_id),
+    [dishes[0].id],
+  );
+});
+
 test('MCP and REST share cart, confirmation and live order state', { timeout: 15000 }, async (t) => {
   t.mock.method(Date, 'now', () => Date.parse('2026-12-27T13:00:00+05:30'));
   const { token } = await api('eval/token', null, profile);

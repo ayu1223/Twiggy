@@ -1,5 +1,8 @@
+import { setupVoice } from './voice.js';
+
 const apiOrigin = document.querySelector('meta[name="api-origin"]').content.trim().replace(/\/$/, '');
 const $ = (id) => document.getElementById(id);
+const voice = setupVoice($);
 const money = new Intl.NumberFormat('en-IN', {
   style: 'currency',
   currency: 'INR',
@@ -116,6 +119,7 @@ function checkCity() {
 $('city').onchange = checkCity;
 
 function account(next) {
+  voice.cancel();
   mode = next;
   const editing = mode === 'profile';
   const signingUp = mode === 'signup';
@@ -191,7 +195,8 @@ function reset(message = '') {
   $('welcome').hidden = false;
   for (const id of ['cart', 'orders', 'cartError', 'ordersError', 'chatError', 'thinking'])
     $(id).textContent = '';
-  for (const id of ['submit', 'switch', 'send', 'refresh', 'edit', 'logout']) $(id).disabled = false;
+  for (const id of ['submit', 'switch', 'send', 'mic', 'refresh', 'edit', 'logout'])
+    $(id).disabled = false;
   $('refresh').textContent = 'Refresh';
   $('actions').hidden = $('app').hidden = $('retry').hidden = $('edit').hidden = true;
   $('tag').hidden = $('hero').hidden = false;
@@ -201,6 +206,7 @@ function reset(message = '') {
 }
 
 $('logout').onclick = async () => {
+  voice.cancel();
   const current = session.signal;
   $('logout').disabled = true;
   notice('Logging out…');
@@ -427,7 +433,8 @@ function bubble(speaker, text, className) {
 }
 
 $('prompts').onclick = (event) => {
-  if (event.target.tagName !== 'BUTTON') return;
+  if (event.target.tagName !== 'BUTTON' || $('send').disabled) return;
+  voice.cancel();
   $('msg').value = event.target.textContent;
   $('f').requestSubmit();
 };
@@ -436,12 +443,13 @@ $('f').onsubmit = async (event) => {
   event.preventDefault();
   const message = $('msg').value.trim();
   if (!message || $('send').disabled) return;
+  const spoken = voice.submit();
   const current = session.signal;
   const log = $('log');
   $('welcome').hidden = true;
   $('chatError').textContent = $('msg').value = '';
   $('send').disabled = true;
-  $('msg').focus();
+  if (!spoken) $('msg').focus();
   $('thinking').textContent = 'Genie is thinking…';
   bubble('You', message, 'me');
   log.scrollTop = log.scrollHeight;
@@ -483,14 +491,17 @@ $('f').onsubmit = async (event) => {
       return complete;
     });
     if (!complete) throw Error('The reply was interrupted.');
+    if (spoken) voice.reply(reply.textContent);
   } catch (error) {
     if (current.aborted) return;
     $('chatError').textContent = `${reason(error)} Check your cart and orders before resending.`;
+    if (spoken) voice.reply($('chatError').textContent);
     if (!$('msg').value) $('msg').value = message;
   } finally {
     if (!current.aborted) {
       $('thinking').textContent = '';
       $('send').disabled = false;
+      $('mic').disabled = false;
       await refreshTask;
       if (!current.aborted) refresh();
     }

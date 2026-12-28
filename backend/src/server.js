@@ -19,6 +19,7 @@ if (fs.existsSync(new URL('index.html', frontend))) {
     ['index.html', 'text/html'],
     ['styles.css', 'text/css'],
     ['app.js', 'text/javascript'],
+    ['voice.js', 'text/javascript'],
   ]) {
     files.set(name === 'index.html' ? '/' : `/${name}`, {
       type: `${type}; charset=utf-8`,

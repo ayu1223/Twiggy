@@ -8,7 +8,7 @@
     <meta name="api-origin" content="" />
     <title>Twiggy Genie</title>
     <link rel="stylesheet" href="styles.css" />
-    <script defer src="app.js"></script>
+    <script type="module" src="app.js"></script>
   </head>
   <body>
     <header>
@@ -188,15 +188,41 @@
           <form id="f">
             <p id="thinking" role="status"></p>
             <p id="chatError" class="error" role="alert"></p>
-            <label for="msg">Ask Genie</label>
-            <div class="row">
-              <input
-                id="msg"
-                autocomplete="off"
-                placeholder="Something spicy, no peanuts…"
-                required
-              /><button id="send">Send</button>
+            <div class="voice-bar">
+              <label for="msg">Ask Genie</label>
+              <select id="voiceLang" aria-label="Speech recognition language">
+                <option value="en-IN">English (India)</option>
+                <option value="hi-IN" lang="hi">हिन्दी</option>
+              </select>
+              <button type="button" class="quiet" id="quiet" hidden>Stop voice</button>
             </div>
+            <div class="row">
+              <input id="msg" autocomplete="off" placeholder="Something spicy, no peanuts…" required />
+              <button
+                type="button"
+                id="mic"
+                class="secondary"
+                aria-label="Speak to Genie"
+                aria-pressed="false"
+                aria-describedby="voiceStatus"
+              >
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <rect x="9" y="2" width="6" height="13" rx="3" />
+                  <path d="M5 10a7 7 0 0 0 14 0M12 17v5M9 22h6" />
+                </svg>
+              </button>
+              <button id="send">Send</button>
+            </div>
+            <small id="voiceStatus" role="status"></small>
           </form>
         </section>
         <aside>

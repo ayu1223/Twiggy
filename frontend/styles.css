@@ -366,6 +366,45 @@ details p {
 #f label {
   margin: 0 0 6px;
 }
+.voice-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 6px;
+}
+#f .voice-bar label {
+  margin: 0 auto 0 0;
+}
+#voiceLang,
+#quiet {
+  width: auto;
+  padding: 4px 6px;
+  min-height: 36px;
+  font-size: 0.875rem;
+}
+#mic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  padding: 0;
+  border-radius: 50%;
+}
+#mic[aria-pressed='true'] {
+  color: white;
+  background: var(--rust);
+  box-shadow: 0 0 0 4px #ffdfb7;
+}
+#voiceStatus {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.82rem;
+}
+#f:has(#mic[aria-pressed='true']) #voiceStatus {
+  color: var(--rust);
+  font-weight: 650;
+}
 #clearCart {
   width: auto;
   min-height: 0;
