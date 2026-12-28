@@ -140,10 +140,10 @@ export const server = http.createServer(async (req, res) => {
       return send(res, 200, data);
     }
     if (post && path === '/api/chat') {
-      const { message } = schemas.chat.parse(input);
+      const { message, readOnly } = schemas.chat.parse(input);
       const emit = stream(res);
       try {
-        await chat(user, token, message, emit);
+        await chat(user, token, message, emit, readOnly);
       } catch (error) {
         console.error(JSON.stringify({ event: 'chat_failed', type: error.name }));
         if (!res.destroyed)

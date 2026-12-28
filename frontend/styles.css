@@ -376,6 +376,11 @@ details p {
 #f .voice-bar label {
   margin: 0 auto 0 0;
 }
+#handsFree[aria-pressed='true'] {
+  color: white;
+  background: var(--green);
+}
+#handsFree,
 #voiceLang,
 #quiet {
   width: auto;

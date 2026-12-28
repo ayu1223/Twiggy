@@ -58,7 +58,7 @@ function previewError(p, s) {
   if (p.eta_min > s.eta) return `Refused: ETA ${p.eta_min} min exceeds ${s.eta} min.`;
 }
 
-export async function chat(user, token, message, emit) {
+export async function chat(user, token, message, emit, readOnly = false) {
   const id = user.id;
   let s = sessions.get(id);
   if (s?.busy) throw new Error('Another turn is already in progress.');
@@ -98,6 +98,9 @@ export async function chat(user, token, message, emit) {
     s.history = s.history.slice(-12);
   };
   const call = async (name, args) => {
+    if (readOnly && !['search_restaurants', 'get_menu', 'view_cart', 'track_order'].includes(name)) {
+      throw new Error('Voice browsing cannot modify a cart or order.');
+    }
     await send({ type: 'tool', name, args });
     signal.throwIfAborted();
     const r = await client.callTool({ name, arguments: args }, undefined, { signal });
@@ -110,6 +113,22 @@ export async function chat(user, token, message, emit) {
       .trim()
       .toLowerCase()
       .replace(/[?!.।]+$/, '');
+    if (
+      /^(?:hi|hey|hello|hello there|good (?:morning|afternoon|evening)|namaste|namaskar|हाय|हेलो|हैलो|नमस्ते|नमस्कार)(?:,? (?:genie|जीनी|जिनी))?$/.test(
+        location,
+      )
+    ) {
+      const text = /^(?:nam|[\u0900-\u097f])/.test(location)
+        ? 'नमस्ते! मैं जीनी हूँ। आज आप क्या खाना चाहेंगे?'
+        : "Hello! I'm Genie, your food assistant. What would you like to eat today?";
+      return await send({ type: 'reply', text });
+    }
+    if (/^(?:thanks|thank you|thank you genie|धन्यवाद|शुक्रिया)$/.test(location)) {
+      return await send({
+        type: 'reply',
+        text: /^[a-z]/.test(location) ? "You're welcome!" : 'आपका स्वागत है!',
+      });
+    }
     if (CODING.test(message.replace(/\b(?:promo|coupon|discount|delivery|postal|pin) code\b/gi, '')))
       return await send({ type: 'reply', text: FOOD_ONLY });
     if (
@@ -124,6 +143,7 @@ export async function chat(user, token, message, emit) {
       return await send({ type: 'reply', text: `${text} You can update it in Preferences.` });
     }
     const yes = YES.test(message);
+    if (readOnly && yes) return await reply('Please review your cart and confirm the order separately.');
     if (yes && !pending)
       return await reply('There is no current order preview. What would you like to eat?');
     if (pending && NO.test(message)) return await reply('I did not place the order.');
@@ -138,7 +158,7 @@ export async function chat(user, token, message, emit) {
     constraints(message, s);
     if (
       !s.history.length &&
-      /^\s*(hi|hello|hey|something nice|i['’]?m hungry|i am hungry|make it two)[.!?\s]*$/i.test(message)
+      /^\s*(something nice|i['’]?m hungry|i am hungry|make it two)[.!?\s]*$/i.test(message)
     )
       return await reply(clarifications[0]);
 
@@ -161,6 +181,16 @@ export async function chat(user, token, message, emit) {
         `Order placed. Id ${r.structuredContent.order_id}, ETA ${r.structuredContent.eta_min} min.`,
       );
     }
+    if (/^(?:show (?:me )?my cart|my cart|what(?:'s| is) in my cart|मेरा कार्ट दिखाओ)$/.test(location)) {
+      const cart = await call('view_cart', {});
+      if (cart.isError) return await reply(cart.content[0].text);
+      const { items, total } = cart.structuredContent;
+      return await reply(
+        items.length
+          ? `Your cart: ${items.map((i) => `${i.quantity} × ${i.name}`).join(', ')}. Total ₹${total}.`
+          : 'Your cart is empty.',
+      );
+    }
     const remove =
       /^(?:please )?(?:(?:isko|ise|is ko|ye|yeh|इसको|इसे|ये) (?:cut|kat|hata|hataa|remove|कट|हटा|निकाल) (?:karo|do|करो|दो)|remove (?:it|this|that|this item)(?: from (?:my |the )?cart)?|take (?:it|this) out)$/.test(
         location,
@@ -171,6 +201,7 @@ export async function chat(user, token, message, emit) {
     const choice =
       removalChoices?.findIndex((_, index) => String(ordinal || location) === String(index + 1)) ?? -1;
     if (remove || choice >= 0) {
+      if (readOnly) return await reply('Nothing removed. Please confirm which item to remove.');
       const cart = await call('view_cart', {});
       if (cart.isError) return await reply(cart.content[0].text);
       const items = cart.structuredContent.items;
@@ -196,9 +227,14 @@ export async function chat(user, token, message, emit) {
         `${selected.name} has been removed from your cart. Would you like to order something else?`,
       );
     }
-    const query = menuQuery(message);
+    const spicyRequest =
+      /^(?:kuch (?:spicy|teekha|tikha)(?: khana hai)?|कुछ (?:स्पाइसी|तीखा)(?: खाना है)?|something spicy|spicy food)$/.test(
+        location,
+      );
+    const query = spicyRequest ? '' : menuQuery(message);
     if (query !== undefined) return await reply(await browseMenu(query, user, s, call));
     const exploring =
+      readOnly ||
       browsing(message) ||
       (/^(?:please )?(?:show|list|give me (?:a )?list)\b/i.test(message) &&
         !/\b(cart|orders?|status)\b/i.test(message));

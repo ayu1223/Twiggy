@@ -1,3 +1,26 @@
+// Automatically submitted speech is restricted to read-only tools on the server.
+export function canBrowseByVoice(transcript) {
+  const text = transcript
+    .trim()
+    .toLowerCase()
+    .replace(/[.!?।]+$/, '');
+  if (/\b(?:address|location|pata)\b|पता/.test(text)) return false;
+  if (
+    /\b(?:add|buy|order|place|confirm|cancel|remove|delete|replace|clear|cut|change|checkout|yes|haan|hata|karo)\b|ऑर्डर|हटा|कट|करो|जोड़|रद्द|हाँ|हां/.test(
+      text,
+    )
+  )
+    return false;
+  return (
+    /^(?:hi|hey|hello|thanks|thank you|namaste|namaskar|good morning|good afternoon|good evening|हाय|हेलो|हैलो|नमस्ते|नमस्कार|धन्यवाद|शुक्रिया|कुछ तीखा|कुछ स्पाइसी|kuch spicy|kuch teekha|kuch tikha|something spicy|spicy food|my cart|मेरा कार्ट दिखाओ)(?:\s|,|$)/.test(
+      text,
+    ) ||
+    /^(?:what|which|where|how much|how many|show|list|suggest|recommend|find|give me (?:a )?list|something under|i feel like|i am craving|i'm craving)\b|^(?:क्या|कौन|मुझे बताओ|सुझाव|दिखाओ)/.test(
+      text,
+    )
+  );
+}
+
 export function setupVoice($) {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const synth = window.speechSynthesis;
@@ -11,14 +34,22 @@ export function setupVoice($) {
     utterance,
     timer,
     draft = false,
+    auto = false,
     prefix = '',
-    waiting = false;
+    waiting = false,
+    handsFree = false;
+
+  function conversation(enabled) {
+    handsFree = enabled;
+    $('handsFree').setAttribute('aria-pressed', String(enabled));
+    $('handsFree').textContent = enabled ? 'Hands-free on' : 'Hands-free';
+  }
 
   function hint() {
     if (!supported) return 'Voice needs a supported browser on HTTPS or localhost. You can still type.';
     return hindi()
-      ? 'माइक दबाकर बोलें। आपका ब्राउज़र आवाज़ प्रोसेस करता है।'
-      : 'Tap the mic to speak. Your browser may process audio online.';
+      ? 'माइक दबाकर बोलें। सवाल सीधे भेजे जाते हैं। ब्राउज़र आवाज़ ऑनलाइन प्रोसेस कर सकता है।'
+      : 'Tap the mic. Greetings and questions send directly. Your browser may process audio online.';
   }
 
   function stop() {
@@ -38,7 +69,8 @@ export function setupVoice($) {
 
   function cancel() {
     stop();
-    draft = waiting = false;
+    auto = draft = waiting = false;
+    conversation(false);
     status.textContent = hint();
   }
 
@@ -60,6 +92,7 @@ export function setupVoice($) {
     line.onerror = () => {
       if (utterance !== line) return;
       stop();
+      conversation(false);
       status.textContent = 'Audio unavailable. Review the text and tap Send if needed.';
     };
     synth.speak(line);
@@ -72,7 +105,7 @@ export function setupVoice($) {
     recognition.lang = language.value;
     recognition.continuous = false;
     recognition.interimResults = true;
-    input.readOnly = !review;
+    input.readOnly = false;
     $('send').disabled = !review;
     mic.setAttribute('aria-pressed', 'true');
     $('quiet').hidden = false;
@@ -83,10 +116,12 @@ export function setupVoice($) {
       : hindi()
         ? 'सुन रही हूँ…'
         : 'Listening… Speak now.';
-    let transcript = '';
+    let transcript = '',
+      uncertain = false;
     function fail(message) {
       if (active !== recognition) return;
       stop();
+      conversation(false);
       status.textContent = message;
     }
     recognition.onerror = ({ error }) => {
@@ -111,6 +146,8 @@ export function setupVoice($) {
         .join(' ')
         .trim();
       if (!review) status.textContent = value;
+      // Some browsers report zero when confidence is unavailable.
+      uncertain = parts.some((part) => part[0].confidence > 0 && part[0].confidence < 0.7);
       transcript = parts.every((part) => part.isFinal) ? value : '';
     };
     // Wait for the microphone to close before speaking to avoid recording the readback.
@@ -119,23 +156,32 @@ export function setupVoice($) {
       active = null;
       $('send').disabled = false;
       stop();
+      if (/^(?:stop listening|stop voice|stop|सुनना बंद करो|बस)[.!?।]*$/i.test(transcript))
+        return cancel();
       if (review) {
         const command = transcript.toLowerCase().replace(/[.!?।]+$/, '');
-        if (/^(send|send it|bhejo|भेजो|भेज दो)$/.test(command)) return $('f').requestSubmit();
+        if (!uncertain && /^(send|send it|bhejo|भेजो|भेज दो)$/.test(command))
+          return $('f').requestSubmit();
         if (/^(retry|try again|dobara|दोबारा|फिर से)$/.test(command)) return listen();
         if (/^(cancel|रद्द|कैंसल)$/.test(command)) {
           input.value = prefix;
           return cancel();
         }
+        conversation(false);
         status.textContent = 'Nothing sent. Edit your message, tap Send or record again.';
         return;
       }
       if (!transcript) {
+        conversation(false);
         status.textContent = 'I didn’t catch that. Tap the mic to try again.';
         return;
       }
       input.value = [prefix, transcript].filter(Boolean).join(' ');
       draft = true;
+      if (!prefix && !uncertain && canBrowseByVoice(transcript)) {
+        auto = true;
+        return $('f').requestSubmit();
+      }
       status.textContent = 'Check what I heard. Edit, tap Send or tap the mic to retry.';
       const prompt = hindi()
         ? `मैंने सुना: ${input.value}। भेजने के लिए भेजो बोलें, या दोबारा या रद्द बोलें।`
@@ -154,10 +200,18 @@ export function setupVoice($) {
   }
 
   mic.hidden = language.hidden = !supported;
+  $('handsFree').hidden = !supported || !synth || !window.SpeechSynthesisUtterance;
+  $('handsFree').onclick = () => {
+    if (handsFree) return cancel();
+    if (mic.disabled) return;
+    conversation(true);
+    if (!draft) prefix = input.value.trim();
+    listen();
+  };
   status.textContent = hint();
   mic.onclick = () => {
     if (active) {
-      if (input.readOnly) active.stop();
+      if ($('send').disabled) active.stop();
       else listen();
       return;
     }
@@ -165,7 +219,7 @@ export function setupVoice($) {
     listen();
   };
   input.addEventListener('input', () => {
-    if (!waiting) cancel();
+    cancel();
   });
   $('quiet').onclick = cancel;
   language.onchange = cancel;
@@ -178,15 +232,28 @@ export function setupVoice($) {
     submit() {
       stop();
       waiting = draft;
-      draft = false;
+      const readOnly = auto;
+      draft = auto = false;
       mic.disabled = true;
-      status.textContent = hint();
-      return waiting;
+      if (handsFree && !waiting) conversation(false);
+      $('quiet').hidden = !waiting;
+      status.textContent = handsFree ? 'Hands-free on. Say “stop listening” to finish.' : hint();
+      return { spoken: waiting, readOnly };
     },
     reply(text) {
       if (!waiting) return;
       waiting = false;
-      speak(text);
+      speak(
+        text,
+        handsFree
+          ? () => {
+              // Only reopen after speech synthesis has finished and the input is idle.
+              if (!handsFree || input.value || document.hidden) return cancel();
+              prefix = '';
+              listen();
+            }
+          : undefined,
+      );
     },
   };
 }

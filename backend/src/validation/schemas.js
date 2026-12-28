@@ -19,7 +19,7 @@ export const schemas = {
   profile: registration
     .partial()
     .extend({ address: z.string().optional(), clear_cart: z.boolean().optional() }),
-  chat: z.object({ message: text.max(1000) }),
+  chat: z.object({ message: text.max(1000), readOnly: z.boolean().optional() }),
   search: z.object({
     query: z.string().optional(),
     cuisine: z.string().optional(),

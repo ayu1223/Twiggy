@@ -443,7 +443,7 @@ $('f').onsubmit = async (event) => {
   event.preventDefault();
   const message = $('msg').value.trim();
   if (!message || $('send').disabled) return;
-  const spoken = voice.submit();
+  const { spoken, readOnly } = voice.submit();
   const current = session.signal;
   const log = $('log');
   $('welcome').hidden = true;
@@ -457,7 +457,7 @@ $('f').onsubmit = async (event) => {
     trace,
     complete = false;
   try {
-    const response = await request('chat', { message }, AbortSignal.timeout(120000));
+    const response = await request('chat', { message, readOnly }, AbortSignal.timeout(120000));
     await events(response, (data) => {
       current.throwIfAborted();
       const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 60;

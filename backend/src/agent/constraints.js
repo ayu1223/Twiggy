@@ -26,7 +26,7 @@ export function constraints(input, s) {
   if (/\b(start over|new order|reset limits)\b|नया ऑर्डर/.test(text)) s.max = s.eta = s.spicy = undefined;
   if (/\b(no budget|remove (the )?budget|no price limit)\b/.test(text)) s.max = undefined;
   if (/\b(no time limit|no rush|remove (the )?time limit)\b/.test(text)) s.eta = undefined;
-  if (/spicy|spice|teekh|tikh|तीख/.test(text)) {
+  if (/spicy|spice|teekh|tikh|तीख|स्पाइसी/.test(text)) {
     s.spicy =
       !/(?:not (?:too )?|no |less |kam |कम )(?:spic|teekh|tikh|तीख)|(?:spicy|teekh[ai]|tikh[ai]|तीखा|तीखी)\s*(?:nahi|nhi|नहीं|mat|मत)/.test(
         text,

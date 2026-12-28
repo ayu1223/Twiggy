@@ -19,6 +19,36 @@ before(async () => {
   process.env.PORT = String(server.address().port);
 });
 
+test('voice greetings work mid-chat and automatic speech cannot remove or order', async (t) => {
+  t.mock.method(Date, 'now', () => Date.parse('2026-12-27T13:00:00+05:30'));
+  const { token } = await api('eval/token', null, { city: 'Pune', diet: 'veg' });
+  const say = async (message) => {
+    const response = await fetch(`${base}/api/chat`, {
+      method: 'POST',
+      headers: headers(token),
+      body: JSON.stringify({ message, readOnly: true }),
+    });
+    const events = (await response.text())
+      .trim()
+      .split('\n\n')
+      .map((line) => JSON.parse(line.slice(6)));
+    assert.ok(
+      events.every((e) => e.type === 'reply' || ['search_restaurants', 'view_cart'].includes(e.name)),
+    );
+    return events.at(-1).text;
+  };
+  assert.match(await say('Hello!'), /Hello.*Genie/);
+  const cart = await api('cart', token, { dish_id: 'D1001', quantity: 1 });
+  assert.match(await say('Show my cart'), /Jeera Rice/);
+  assert.match(await say('hello, Genie.'), /Hello.*Genie/);
+  assert.match(await say('नमस्ते'), /नमस्ते/);
+  assert.match(await say('Kuch spicy khana hai'), /Available in Pune/);
+  assert.match(await say('isko cut karo'), /Nothing removed/);
+  assert.match(await say('yes'), /confirm the order separately/);
+  assert.deepEqual(await api('cart', token), cart);
+  assert.deepEqual((await api('orders', token)).orders, []);
+});
+
 test('single-item chat runs the real MCP checks and never orders before yes', async (t) => {
   t.mock.method(Date, 'now', () => Date.parse('2026-12-27T13:00:00+05:30'));
   const { token } = await api('eval/token', null, { city: 'Mumbai', diet: 'nonveg' });
