@@ -138,6 +138,10 @@
                 <option>Pune</option>
               </select></label
             >
+            <label id="cityChange" hidden>
+              <input type="checkbox" id="clearCart" />
+              Clear my current cart and switch delivery cities. Please check the address below.
+            </label>
             <label
               >Food allergies<input
                 id="allergens"
@@ -165,7 +169,10 @@
       <div id="app" hidden>
         <section class="card chat" aria-labelledby="assistant">
           <div class="bar">
-            <h2 id="assistant" tabindex="-1">Genie Assistant</h2>
+            <div>
+              <h2 id="assistant" tabindex="-1">Genie Assistant</h2>
+              <small id="deliveryCity"></small>
+            </div>
             <a href="#cartTitle" id="cartLink">Cart</a>
           </div>
           <div id="log" role="log" aria-label="Chat conversation" tabindex="0">

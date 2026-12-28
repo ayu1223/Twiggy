@@ -13,6 +13,7 @@ test('the UI form only supplies fields allowed for each operation', () => {
   assert.deepEqual(schemas.login.parse({ ...form, budget: 0 }), credentials);
   assert.deepEqual(schemas.profile.parse({ ...form, email: '', password: '' }), {
     ...preferences,
+    city: 'Pune',
     address: '',
   });
   assert.deepEqual(schemas.eval.parse(form), { ...preferences, city: 'Pune' });

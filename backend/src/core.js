@@ -45,23 +45,24 @@ export async function credentials(password) {
   const salt = id();
   return { salt, pw: (await scrypt(password, salt, 32)).toString('hex') };
 }
-export function createUser({ diet, allergens: a = [], city, budget = 500, address, email }, loginData) {
-  if (!Object.hasOwn(DIETS, diet)) no('diet must be veg, jain, eggetarian or nonveg');
+function deliveryArea(city) {
   const local = cities[city] ?? [];
   if (!local.length) no('Unknown city');
+  const avg = (k) => local.reduce((s, r) => s + r[k], 0) / local.length;
+  return { city, lat: avg('lat'), lng: avg('lng') };
+}
+export function createUser({ diet, allergens: a = [], city, budget = 500, address, email }, loginData) {
+  if (!Object.hasOwn(DIETS, diet)) no('diet must be veg, jain, eggetarian or nonveg');
   if (!(budget > 0)) no('budget must be positive');
   if (email && Object.values(db.users).some((u) => u.email === email)) no('Email already registered');
-  const avg = (k) => local.reduce((s, r) => s + r[k], 0) / local.length;
   const user = {
     id: id(),
     email,
     diet,
-    city,
+    ...deliveryArea(city),
     budget,
     allergens: allergens(a),
     address,
-    lat: avg('lat'),
-    lng: avg('lng'),
   };
   if (loginData) Object.assign(user, loginData);
   change('users', user.id, user);
@@ -305,16 +306,22 @@ export const profile = (u) => ({
   budget: u.budget,
   address: u.address ?? '',
 });
-export function updateProfile(u, { diet, allergens: a, budget, address }) {
+export function updateProfile(u, { diet, allergens: a, budget, address, city = u.city, clear_cart }) {
   if (diet !== undefined && !Object.hasOwn(DIETS, diet)) no('Invalid diet');
   if (budget !== undefined && !(budget > 0)) no('Invalid budget');
   const updated = {
     ...u,
+    ...(city !== u.city && deliveryArea(city)),
     diet: diet ?? u.diet,
     budget: budget ?? u.budget,
     address: address ?? u.address,
     allergens: a ? allergens(a) : u.allergens,
   };
+  if (city !== u.city && db.carts[u.id]?.items.length) {
+    if (!clear_cart)
+      no('Changing delivery city requires clearing your current cart. Confirm this in Preferences.');
+    change('carts', u.id);
+  }
   invalidate(u);
   change('users', u.id, updated);
   return profile(updated);

@@ -8,6 +8,7 @@ const money = new Intl.NumberFormat('en-IN', {
 let token = sessionStorage.getItem('token');
 let session = new AbortController();
 let profile;
+let hasCart = false;
 let mode = 'login';
 let polling, reconnect, refreshTask;
 let live = false;
@@ -101,6 +102,19 @@ $('show').onclick = () => {
   $('show').setAttribute('aria-label', 'Hide password');
 };
 
+function setProfile(saved) {
+  profile = saved;
+  $('deliveryCity').textContent = `Delivering in ${profile.city}`;
+}
+
+function checkCity() {
+  const changing = mode === 'profile' && $('city').value !== profile?.city;
+  $('cityChange').hidden = !changing || !hasCart;
+  $('clearCart').required = !$('cityChange').hidden;
+  $('clearCart').checked = false;
+}
+$('city').onchange = checkCity;
+
 function account(next) {
   mode = next;
   const editing = mode === 'profile';
@@ -108,7 +122,6 @@ function account(next) {
   $('account').hidden = false;
   $('credentials').disabled = $('credentials').hidden = editing;
   $('prof').disabled = $('prof').hidden = mode === 'login';
-  $('city').disabled = editing;
   $('minimum').hidden = !signingUp;
   if (signingUp) $('password').setAttribute('aria-describedby', 'minimum');
   else $('password').removeAttribute('aria-describedby');
@@ -122,7 +135,7 @@ function account(next) {
       ? 'Create your account'
       : 'Welcome back!';
   $('intro').textContent = editing
-    ? 'Your delivery city is fixed for this account.'
+    ? 'Choose your delivery city and check your address. Restaurants and ETAs depend on the city.'
     : signingUp
       ? 'Tell Genie about your tastes and where to deliver.'
       : 'Log in to start chatting with Genie.';
@@ -140,6 +153,7 @@ function account(next) {
     }
     $('edit').setAttribute('aria-expanded', 'true');
   }
+  checkCity();
   $('title').focus();
 }
 
@@ -169,6 +183,7 @@ function reset(message = '') {
   snapshots.clear();
   $('connection').classList.remove('live');
   refreshTask = profile = token = null;
+  hasCart = false;
   sessionStorage.removeItem('token');
   $('account').reset();
   $('f').reset();
@@ -204,7 +219,7 @@ async function enter() {
   $('actions').hidden = false;
   notice('Loading your preferences…');
   try {
-    profile = await request('profile');
+    setProfile(await request('profile'));
     notice('');
     $('app').hidden = $('edit').hidden = false;
     $('assistant').focus();
@@ -236,7 +251,9 @@ $('account').onsubmit = async (event) => {
   }
   if (mode !== 'login') {
     data.diet = $('diet').value;
-    if (mode === 'signup') data.city = $('city').value;
+    data.city = $('city').value;
+    if (mode === 'profile' && data.city !== profile.city && $('clearCart').checked)
+      data.clear_cart = true;
     data.budget = Number($('budget').value);
     data.address = $('address').value.trim();
     data.allergens = $('allergens')
@@ -257,10 +274,11 @@ $('account').onsubmit = async (event) => {
   try {
     const result = await request(mode, data);
     if (mode === 'profile') {
-      profile = result;
+      setProfile(result);
       $('edit').disabled = false;
       closeProfile();
       notice('Preferences saved.');
+      refresh(true);
     } else {
       if (!result.token) throw Error('Login could not be completed. Try again.');
       sessionStorage.setItem('token', result.token);
@@ -287,12 +305,14 @@ function row(name, amount, className) {
 }
 
 function renderCart({ items, total }) {
+  hasCart = items.length > 0;
   const rows = items.map((item) => row(`${item.quantity} × ${item.name}`, item.quantity * item.price));
   if (!rows.length) rows.push(node('p', 'Your cart is empty.'));
   rows.push(row('Total', total));
   const count = items.reduce((sum, item) => sum + Number(item.quantity), 0);
   $('cartLink').textContent = `Cart (${count})`;
   $('cart').replaceChildren(...rows);
+  if (!$('account').hidden && mode === 'profile') checkCity();
 }
 
 function renderOrders({ orders }) {
@@ -364,7 +384,7 @@ async function connectOrders(delay = 1000) {
       response,
       (data) => {
         current.throwIfAborted();
-        if (data.profile) profile = data.profile;
+        if (data.profile) setProfile(data.profile);
         const orders = JSON.stringify({ orders: data.orders });
         if (snapshots.get('orders') !== orders) renderOrders(data);
         snapshots.set('orders', orders);

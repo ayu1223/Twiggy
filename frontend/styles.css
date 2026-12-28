@@ -366,6 +366,12 @@ details p {
 #f label {
   margin: 0 0 6px;
 }
+#clearCart {
+  width: auto;
+  min-height: 0;
+  vertical-align: middle;
+  display: inline;
+}
 #msg {
   flex: 1;
   min-width: 0;

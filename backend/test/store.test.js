@@ -41,6 +41,21 @@ test(
       app.issueToken(app.createUser({ city: 'Bengaluru', diet: 'veg' })),
     );
     const user = () => app.userFor(token);
+    const originalLat = user().lat;
+    await app.transact(() => app.updateProfile(user(), { city: 'Pune' }));
+    assert.notEqual(user().lat, originalLat);
+    await app.transact(() => app.addToCart(user(), { dish_id: 'D1001', quantity: 1 }));
+    const originalPreview = await app.transact(() => app.preview(user()));
+    await assert.rejects(
+      app.transact(() => app.updateProfile(user(), { city: 'Bengaluru' })),
+      /clearing/,
+    );
+    assert.equal(user().city, 'Pune');
+    assert.equal(app.viewCart(user()).items.length, 1);
+    await app.transact(() => app.updateProfile(user(), { city: 'Bengaluru', clear_cart: true }));
+    assert.equal(user().lat, originalLat);
+    assert.equal(app.viewCart(user()).items.length, 0);
+    assert.throws(() => app.place(user(), originalPreview), /Invalid confirmation/);
     await app.transact(() => app.addToCart(user(), { dish_id: 'D0001', quantity: 1 }));
     const p = await app.transact(() => app.preview(user()));
     const restart = async () => {

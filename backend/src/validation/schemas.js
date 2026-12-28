@@ -16,7 +16,9 @@ export const schemas = {
   signup: registration.merge(credentials).extend({ address: z.string().optional() }),
   login: credentials,
   eval: registration,
-  profile: preferences.partial().extend({ address: z.string().optional() }),
+  profile: registration
+    .partial()
+    .extend({ address: z.string().optional(), clear_cart: z.boolean().optional() }),
   chat: z.object({ message: text.max(1000) }),
   search: z.object({
     query: z.string().optional(),

@@ -106,6 +106,51 @@ test('registration, login, validation, profile and logout', async () => {
   assert.equal((await api('profile', login.token)).budget, 250);
 });
 
+test('Pune browsing answers the transcript without touching the cart or calling a model', async (t) => {
+  const clock = t.mock.method(Date, 'now', () => Date.parse('2026-12-28T13:00:00+05:30'));
+  const { token } = await api('eval/token', null, { city: 'Pune', diet: 'veg', allergens: ['peanut'] });
+  await api('profile', token, { address: 'Demo Road' });
+  const cart = await api('cart', token, { dish_id: 'D1001', quantity: 1 });
+  async function ask(message) {
+    const res = await fetch(`${base}/api/chat`, {
+      method: 'POST',
+      headers: headers(token),
+      body: JSON.stringify({ message }),
+    });
+    const events = (await res.text())
+      .trim()
+      .split('\n\n')
+      .map((line) => JSON.parse(line.slice(6)));
+    assert.equal(events.at(-1).type, 'reply');
+    assert.ok(events.every((e) => e.type === 'reply' || e.name === 'search_restaurants'));
+    return events.at(-1).text;
+  }
+  assert.match(
+    await ask('pasta with a movie will be a great match'),
+    /pasta.*Pune.*Alternatives:[\s\S]*Veg Hakka Noodles/,
+  );
+  assert.match(await ask('what is my delivery address'), /Demo Road.*Pune/);
+  for (const message of ['pasta', 'psta', 'pasta'])
+    assert.match(await ask(message), /pasta.*Pune.*Alternatives/);
+  assert.match(await ask('fried rice'), /Schezwan Fried Rice/);
+  for (const message of [
+    'something under 500',
+    'give me list of items under 500',
+    'show me items under ₹200',
+  ]) {
+    const answer = await ask(message);
+    const prices = [...answer.matchAll(/· ₹(\d+)/g)];
+    assert.ok(
+      prices.length >= 2 && prices.every((m) => Number(m[1]) <= Number(message.slice(-3))),
+      answer,
+    );
+    assert.doesNotMatch(answer, /Peanut Chikki|Chicken|Egg Fried Rice/);
+  }
+  assert.deepEqual(await api('cart', token), cart);
+  clock.mock.mockImplementation(() => Date.parse('2026-12-28T23:30:00+05:30'));
+  assert.match(await ask('fried rice'), /No restaurants are open in Pune.*IST/);
+});
+
 test('MCP and REST share cart, confirmation and live order state', { timeout: 15000 }, async (t) => {
   t.mock.method(Date, 'now', () => Date.parse('2026-12-27T13:00:00+05:30'));
   const { token } = await api('eval/token', null, profile);
