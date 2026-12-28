@@ -495,7 +495,7 @@ $('f').onsubmit = async (event) => {
   } catch (error) {
     if (current.aborted) return;
     $('chatError').textContent = `${reason(error)} Check your cart and orders before resending.`;
-    if (spoken) voice.reply($('chatError').textContent);
+    if (spoken) voice.reply($('chatError').textContent, false);
     if (!$('msg').value) $('msg').value = message;
   } finally {
     if (!current.aborted) {

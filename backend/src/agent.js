@@ -8,6 +8,12 @@ import { clarifications, provider } from './agent/provider.js';
 export { constraints };
 const sessions = new Map();
 const TTL = 30 * 60_000;
+const hindiDishes = new Map([
+  ['जीरा राइस', 'jeera rice'],
+  ['डोसा', 'dosa'],
+  ['बिरयानी', 'biryani'],
+  ['फ्राइड राइस', 'fried rice'],
+]);
 const YES =
   /^\s*(yes|y|yes please|yes,? place (it|the order)|confirm|place (the )?order|haa?n( ji)?|ha ji|हाँ|हां|जी हाँ)[\s.!।]*$/i;
 const NO = /^\s*(no|nope|cancel|no thanks|nahi+n?|नहीं|रद्द)[\s.!।]*$/i;
@@ -231,7 +237,7 @@ export async function chat(user, token, message, emit, readOnly = false) {
       /^(?:kuch (?:spicy|teekha|tikha)(?: khana hai)?|कुछ (?:स्पाइसी|तीखा)(?: खाना है)?|something spicy|spicy food)$/.test(
         location,
       );
-    const query = spicyRequest ? '' : menuQuery(message);
+    const query = spicyRequest ? '' : menuQuery(hindiDishes.get(location) ?? message);
     if (query !== undefined) return await reply(await browseMenu(query, user, s, call));
     const exploring =
       readOnly ||
